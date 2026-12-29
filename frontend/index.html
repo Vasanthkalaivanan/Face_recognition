@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>FaceLens — Face & Emotion Lens</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17213a;
+      --muted: #65708a;
+      --line: #e4e9f2;
+      --paper: #fff;
+      --wash: #f5f7fb;
+      --blue: #4267e8;
+      --blue-dark: #284ab9;
+      --mint: #dff7ef;
+      --rose: #fff0ed;
+      --shadow: 0 18px 50px #26395d12;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: radial-gradient(ellipse at 12% 0, #eaf0ff 0, transparent 38%), var(--wash);
+      color: var(--ink);
+      font: 15px/1.5 "Segoe UI", Inter, system-ui, sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 12px;
+      padding: 9px 16px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+    button:hover:not(:disabled) { background: var(--blue-dark); transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+    button.secondary { background: #edf1fb; color: var(--ink); }
+    button.secondary:hover:not(:disabled) { background: #e0e7f8; }
+    button.danger { background: #fff0ef; color: #a63d38; }
+    button.danger:hover:not(:disabled) { background: #ffe2df; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid #dce2ed;
+      border-radius: 11px;
+      padding: 11px 12px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: #8299ef; box-shadow: 0 0 0 3px #4267e81c; }
+    input[type="file"] { padding: 8px; }
+    textarea { min-height: 88px; resize: vertical; }
+    label { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
+    label > input, label > textarea { display: block; margin-top: 6px; color: var(--ink); font-weight: 400; }
+    .shell { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 24px 0 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #617ff0, #8b74e8);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px #4966db30;
+    }
+    h1 { margin: 0; font-size: 21px; letter-spacing: -.5px; }
+    .tagline { color: var(--muted); font-size: 12px; }
+    .model-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 48%;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: #ffffffc9;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .status-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #e5a839; }
+    .model-status.ready .status-dot { background: #24a878; }
+    .model-status.error .status-dot { background: #db5d51; }
+    main { padding: 6px 0 40px; }
+    .intro { margin: 14px 0 22px; }
+    .intro h2 { margin: 0; font-size: clamp(24px, 3vw, 34px); letter-spacing: -1.1px; }
+    .intro p { max-width: 680px; margin: 7px 0 0; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .8fr); gap: 18px; align-items: start; }
+    .column { display: grid; gap: 18px; min-width: 0; }
+    .card {
+      min-width: 0;
+      border: 1px solid #e8ecf3;
+      border-radius: 20px;
+      padding: 20px;
+      background: #ffffffed;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+    .card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+    .card h3 { margin: 0; font-size: 17px; letter-spacing: -.25px; }
+    .subtle { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .stage {
+      position: relative;
+      width: 100%;
+      min-height: 245px;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border: 1px solid #e1e6f0;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #eef2fa, #e5eaf4);
+    }
+    .stage::before {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #8490a8;
+      content: "Your camera or photo preview appears here";
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .stage.has-media::before { display: none; }
+    .stage video, .stage img, .stage canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .stage video, .stage img { background: #111827; }
+    .stage canvas { pointer-events: none; }
+    .stage video[hidden], .stage img[hidden] { display: none; }
+    .camera-actions, .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .camera-actions button { min-width: 118px; }
+    .file-picker { display: none; }
+    .quality-note {
+      margin-top: 13px;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #f5f7fc;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .person-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 10px;
+      background: #fff;
+    }
+    .person-card img {
+      width: 52px;
+      height: 52px;
+      flex: 0 0 auto;
+      border-radius: 12px;
+      background: #edf0f7;
+      object-fit: cover;
+    }
+    .person-copy { min-width: 0; flex: 1; }
+    .person-copy strong, .person-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .person-copy strong { font-size: 13px; }
+    .person-copy span { color: var(--muted); font-size: 11px; }
+    .person-card button { min-height: 32px; padding: 5px 9px; font-size: 11px; }
+    .folder-card {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 12px;
+      background: #fff;
+    }
+    .folder-card > img {
+      width: 58px;
+      height: 58px;
+      border-radius: 13px;
+      background: #edf0f7;
+      object-fit: cover;
+    }
+    .folder-card-body { min-width: 0; }
+    .folder-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .folder-badge {
+      display: inline-flex;
+      max-width: 100%;
+      border-radius: 999px;
+      padding: 4px 9px;
+      background: #eaf0ff;
+      color: #284ab9;
+      font-size: 12px;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+    .folder-count { margin: 4px 0 9px; color: var(--muted); font-size: 11px; }
+    .folder-card .danger { min-height: 31px; padding: 5px 9px; font-size: 11px; flex: 0 0 auto; }
+    .folder-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .folder-fields label { min-width: 0; font-size: 10px; }
+    .folder-fields label.wide { grid-column: 1 / -1; }
+    .folder-fields input, .folder-fields textarea { margin-top: 3px; padding: 7px 8px; font-size: 12px; }
+    .folder-fields textarea { min-height: 54px; }
+    .empty-state {
+      grid-column: 1 / -1;
+      border: 1px dashed #cfd7e6;
+      border-radius: 14px;
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid .wide { grid-column: 1 / -1; }
+    .consent {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 13px 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .consent input { width: 16px; height: 16px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--blue); }
+    .form-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .import-progress { margin-top: 12px; }
+    .import-progress[hidden] { display: none; }
+    .import-progress progress { display: block; width: 100%; height: 9px; accent-color: var(--blue); }
+    .import-progress span { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .threshold-control { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .threshold-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .threshold-row label { color: var(--ink); }
+    .threshold-value { min-width: 40px; border-radius: 8px; padding: 3px 7px; background: #eef2ff; color: var(--blue-dark); font-size: 12px; font-weight: 750; text-align: center; }
+    .threshold-control input { height: 24px; margin: 8px 0 0; padding: 0; accent-color: var(--blue); }
+    .threshold-hint { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
+    .message { min-height: 20px; color: var(--muted); font-size: 12px; }
+    .message.error { color: #a63d38; }
+    .result-card { position: sticky; top: 16px; }
+    .result-empty {
+      border: 1px dashed #d7deeb;
+      border-radius: 15px;
+      padding: 22px 16px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+    .result-identity { display: flex; align-items: center; gap: 12px; margin: 6px 0 16px; }
+    .result-avatar {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 auto;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 15px;
+      background: #edf1fb;
+      color: var(--blue-dark);
+      font-size: 19px;
+      font-weight: 750;
+    }
+    .result-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .result-identity h4 { margin: 0; font-size: 19px; line-height: 1.2; }
+    .result-identity p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .result-list { display: grid; gap: 10px; }
+    .result-item { border: 1px solid #edf0f5; border-radius: 13px; padding: 11px 12px; background: #fff; }
+    .result-label { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+    .result-value { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+    .result-item.vibe { border-color: #e9e3ff; background: #f8f6ff; }
+    .result-item.quality { background: #f7f9fc; }
+    .fine-print { margin: 14px 0 0; color: #78839a; font-size: 11px; }
+    .privacy {
+      margin-top: 18px;
+      border: 1px solid #dcefe7;
+      border-radius: 15px;
+      padding: 13px 15px;
+      background: #f2fbf7;
+      color: #3c6859;
+      font-size: 12px;
+    }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; }
+      .result-card { position: static; }
+    }
+    @media (max-width: 540px) {
+      .shell { width: min(100% - 24px, 1180px); }
+      header { align-items: flex-start; flex-direction: column; }
+      .model-status { max-width: 100%; }
+      .card { padding: 15px; border-radius: 17px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .wide { grid-column: auto; }
+      .stage { min-height: 205px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">F</div>
+        <div>
+          <h1>FaceLens</h1>
+          <div class="tagline">Face recognition &amp; emotion lens</div>
+        </div>
+      </div>
+      <div id="modelStatus" class="model-status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="modelStatusText">Loading local models…</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h2>A clearer view, kept private.</h2>
+        <p>Recognize enrolled faces, explore expression predictions, or compare a photo. Everything runs in this browser on this device.</p>
+      </section>
+
+      <div class="workspace">
+        <div class="column">
+          <section class="card" aria-labelledby="cameraTitle">
+            <div class="card-heading">
+              <div>
+                <h3 id="cameraTitle">Live camera</h3>
+                <p class="subtle">Your camera feed and face overlay stay on this device.</p>
+              </div>
+            </div>
+            <div id="stage" class="stage">
+              <video id="video" playsinline muted hidden></video>
+              <img id="photoPreview" alt="Selected photo preview" hidden>
+              <canvas id="overlay" aria-hidden="true"></canvas>
+            </div>
+            <div class="camera-actions">
+              <button id="startCamera" type="button" disabled>Start camera</button>
+              <button id="stopCamera" class="secondary" type="button" disabled>Stop camera</button>
+              <button id="mirrorCamera" class="secondary" type="button" aria-pressed="false">Mirror: off</button>
+            </div>
+            <div class="photo-actions">
+              <button id="choosePhoto" class="secondary" type="button" disabled>Choose a photo</button>
+              <input id="photoInput" class="file-picker" type="file" accept="image/*">
+              <button id="clearPreview" class="secondary" type="button">Clear preview</button>
+            </div>
+            <div class="threshold-control">
+              <div class="threshold-row">
+                <label for="sensitivitySlider">Match sensitivity</label>
+                <output id="sensitivityValue" class="threshold-value" for="sensitivitySlider">0.58</output>
+              </div>
+              <input id="sensitivitySlider" type="range" min="0.40" max="0.72" step="0.01" value="0.58">
+              <div class="threshold-hint"><span>Stricter</span><span>More forgiving</span></div>
+            </div>
+            <div id="cameraMessage" class="message" role="status" aria-live="polite"></div>
+          </section>
+
+          <section class="card" aria-labelledby="datasetTitle">
+            <div class="card-heading">
+              <div>
+                <h3 id="datasetTitle">Import a folder dataset</h3>
+                <p class="subtle">Choose a folder containing person subfolders, such as <code>dataset/HOD/photo.jpg</code>. Each subfolder name becomes its Folder Label.</p>
+              </div>
+            </div>
+            <label class="consent">
+              <input id="datasetConsent" type="checkbox">
+              <span>I have permission from everyone whose photos are in this folder to create local face descriptors.</span>
+            </label>
+            <label>Dataset folder
+              <input id="datasetFolder" type="file" webkitdirectory directory multiple accept="image/*" disabled>
+            </label>
+            <div id="importProgress" class="import-progress" hidden>
+              <progress id="importProgressBar" max="100" value="0"></progress>
+              <span id="importProgressText" role="status" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="peopleTitle">
+            <div class="card-heading">
+              <div>
+                <h3 id="peopleTitle">Enrolled folders</h3>
+                <p class="subtle"><span id="peopleCount">0</span> folder labels in this browser</p>
+              </div>
+            </div>
+            <div id="peopleList" class="people-grid"></div>
+          </section>
+
+          <section class="card" aria-labelledby="addTitle">
+            <div class="card-heading">
+              <div>
+                <h3 id="addTitle">Quick manual add / append</h3>
+                <p class="subtle">Add one person or append more face samples to an existing Folder Label.</p>
+              </div>
+            </div>
+            <form id="enrollForm">
+              <div class="form-grid">
+                <label class="wide">Target folder
+                  <select id="manualFolder">
+                    <option value="__new__">Create a new folder label</option>
+                  </select>
+                </label>
+                <label>Folder Label
+                  <input id="folderLabel" name="folderLabel" maxlength="80" autocomplete="off" required placeholder="e.g. HOD">
+                </label>
+                <label>Full Name / Title
+                  <input id="fullName" name="fullName" maxlength="100" autocomplete="off" placeholder="Optional display name">
+                </label>
+                <label class="wide">Role / details
+                  <input id="personRole" name="role" maxlength="100" autocomplete="off" placeholder="e.g. Friend">
+                </label>
+                <label class="wide">Short notes
+                  <textarea id="personNotes" name="notes" maxlength="400" placeholder="Optional details to show when this person is recognized"></textarea>
+                </label>
+                <label class="wide">Face photos
+                  <input id="enrollPhotos" name="photos" type="file" accept="image/*" multiple required>
+                </label>
+              </div>
+              <label class="consent">
+                <input id="consent" type="checkbox" required>
+                <span>I have permission from everyone in these photos to create and store their face descriptors on this device.</span>
+              </label>
+              <div class="form-footer">
+                <button id="enrollButton" type="submit" disabled>Add / append photos</button>
+                <span id="enrollMessage" class="message" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <aside class="card result-card" aria-labelledby="resultTitle">
+          <div class="card-heading">
+            <div>
+              <h3 id="resultTitle">Instant results</h3>
+              <p class="subtle">Updates when a face is detected.</p>
+            </div>
+          </div>
+          <div id="resultContent" class="result-empty">Start the camera or choose a photo to see a result.</div>
+          <p class="fine-print">Expression labels are uncertain visual predictions, not a measure of how someone feels. Similarity is an estimate, not proof of identity.</p>
+        </aside>
+      </div>
+
+      <div class="privacy">
+        <strong>Private by design.</strong> Photos are processed in memory and are not uploaded or saved. Face descriptors and small face thumbnails are stored in this browser’s local storage; use each folder card’s Delete button to remove its record.
+      </div>
+    </main>
+  </div>
+
+  <script src="/vendor/face-api.min.js"></script>
+  <script>
+    (() => {
+      const STORAGE_KEY = "facelens.browser.folders.v1";
+      const LEGACY_STORAGE_KEY = "auralens.browser.people.v1";
+      const MODEL_URL = "/models";
+      const $ = id => document.getElementById(id);
+      const video = $("video");
+      const photoPreview = $("photoPreview");
+      const stage = $("stage");
+      const overlay = $("overlay");
+      const ctx = overlay.getContext("2d");
+      const modelStatus = $("modelStatus");
+      const modelStatusText = $("modelStatusText");
+      let modelsReady = false;
+      let people = readPeople();
+      let matchLimit = 0.58;
+      let mediaStream = null;
+      let mirror = false;
+      let liveFrame = 0;
+      let liveBusy = false;
+      let lastLiveAnalysis = 0;
+      let currentPhotoUrl = null;
+      let lastResults = null;
+      let lastSource = null;
+
+      function readPeople() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY) || "[]");
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(person => person && Array.isArray(person.descriptors)).map((person, index) => {
+            const folderLabel = String(person.folderLabel || person.name || `Folder ${index + 1}`);
+            return {
+              id: person.id || `${folderLabel}-${index}`,
+              folderLabel,
+              fullName: person.fullName || person.name || "",
+              role: person.role || "",
+              notes: person.notes || "",
+              thumbnail: person.thumbnail || "",
+              descriptors: person.descriptors
+            };
+          });
+        } catch {
+          return [];
+        }
+      }
+
+      function setMessage(id, text, isError = false) {
+        const element = $(id);
+        element.textContent = text;
+        element.classList.toggle("error", isError);
+      }
+
+      function setModelStatus(text, state) {
+        modelStatusText.textContent = text;
+        modelStatus.classList.toggle("ready", state === "ready");
+        modelStatus.classList.toggle("error", state === "error");
+      }
+
+      function savePeople() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+          return true;
+        } catch {
+          setMessage("enrollMessage", "Added for this session, but local storage is full; this person may not persist after closing the page.", true);
+          return false;
+        }
+      }
+
+      function renderPeople() {
+        const list = $("peopleList");
+        list.replaceChildren();
+        $("peopleCount").textContent = String(people.length);
+        if (!people.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "No folders enrolled yet. Import a dataset folder or add a Folder Label below.";
+          list.append(empty);
+        } else {
+          for (const person of people) {
+            const card = document.createElement("article");
+            card.className = "folder-card";
+            const image = document.createElement("img");
+            image.src = person.thumbnail || "";
+            image.alt = `Face thumbnail for folder ${person.folderLabel}`;
+            const body = document.createElement("div");
+            body.className = "folder-card-body";
+            const header = document.createElement("div");
+            header.className = "folder-card-header";
+            const badge = document.createElement("span");
+            badge.className = "folder-badge";
+            badge.textContent = person.folderLabel;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "danger";
+            remove.textContent = "Delete";
+            remove.setAttribute("aria-label", `Delete folder ${person.folderLabel}`);
+            remove.addEventListener("click", () => {
+              if (!confirm(`Delete folder ${person.folderLabel} and its saved face descriptors from this browser?`)) return;
+              people = people.filter(item => item.id !== person.id);
+              savePeople();
+              renderPeople();
+              setMessage("enrollMessage", `Folder ${person.folderLabel} removed from this browser.`);
+            });
+            header.append(badge, remove);
+            const count = document.createElement("div");
+            count.className = "folder-count";
+            count.textContent = `${person.descriptors.length} indexed photo sample${person.descriptors.length === 1 ? "" : "s"}`;
+            const fields = document.createElement("div");
+            fields.className = "folder-fields";
+            fields.append(
+              editableField("Full Name / Title", person.fullName, value => updateFolder(person, "fullName", value)),
+              editableField("Role / Relation", person.role, value => updateFolder(person, "role", value)),
+              editableField("Role / Details notes", person.notes, value => updateFolder(person, "notes", value), true)
+            );
+            body.append(header, count, fields);
+            card.append(image, body);
+            list.append(card);
+          }
+        }
+        refreshFolderOptions();
+      }
+
+      function editableField(label, value, onChange, wide = false) {
+        const wrapper = document.createElement("label");
+        if (wide) wrapper.className = "wide";
+        wrapper.textContent = label;
+        const input = wide ? document.createElement("textarea") : document.createElement("input");
+        input.value = value || "";
+        input.maxLength = wide ? 400 : 100;
+        input.addEventListener("change", () => onChange(input.value.trim()));
+        wrapper.append(input);
+        return wrapper;
+      }
+
+      function updateFolder(folder, key, value) {
+        folder[key] = value;
+        savePeople();
+      }
+
+      function refreshFolderOptions() {
+        const select = $("manualFolder");
+        if (!select) return;
+        const selected = select.value;
+        select.replaceChildren(new Option("Create a new folder label", "__new__"));
+        for (const folder of people) select.add(new Option(folder.folderLabel, folder.id));
+        select.value = people.some(folder => folder.id === selected) ? selected : "__new__";
+        syncManualFolder();
+      }
+
+      function syncManualFolder() {
+        const selected = $("manualFolder").value;
+        const folder = people.find(item => item.id === selected);
+        const labelInput = $("folderLabel");
+        labelInput.disabled = Boolean(folder);
+        labelInput.value = folder ? folder.folderLabel : "";
+        if (folder) {
+          $("fullName").value = folder.fullName || "";
+          $("personRole").value = folder.role || "";
+          $("personNotes").value = folder.notes || "";
+        } else {
+          $("fullName").value = "";
+          $("personRole").value = "";
+          $("personNotes").value = "";
+        }
+      }
+
+      function faceOptions() {
+        return new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+      }
+
+      async function detectFaces(source) {
+        return faceapi.detectAllFaces(source, faceOptions())
+          .withFaceLandmarks()
+          .withFaceDescriptors()
+          .withFaceExpressions();
+      }
+
+      function matchDescriptor(descriptor) {
+        let best = null;
+        for (const folder of people) {
+          for (const saved of folder.descriptors) {
+            if (!Array.isArray(saved) || saved.length !== descriptor.length) continue;
+            const distance = faceapi.euclideanDistance(descriptor, new Float32Array(saved));
+            if (!best || distance < best.distance) best = { folder, distance };
+          }
+        }
+        if (!best) return { folder: null, distance: null, confidence: 0 };
+        return {
+          ...best,
+          confidence: Math.round(Math.max(0, Math.min(100, (1 - best.distance) * 100))),
+          matched: best.distance <= matchLimit
+        };
+      }
+
+      function bestExpression(expressions) {
+        return Object.entries(expressions || {}).sort((a, b) => b[1] - a[1])[0] || ["unknown", 0];
+      }
+
+      function expressionLabel(key) {
+        return ({
+          happy: "Happy",
+          sad: "Sad",
+          angry: "Angry",
+          neutral: "Neutral",
+          surprised: "Surprised",
+          fearful: "Fearful",
+          disgusted: "Disgusted"
+        })[key] || "Unknown";
+      }
+
+      function reflectionFor(key) {
+        return ({
+          happy: "A little brightness may be finding its way into this moment.",
+          sad: "A softer moment can still make room for care and patience.",
+          angry: "A pause can offer space before the next step.",
+          neutral: "A quiet moment can be a chance to simply notice what is here.",
+          surprised: "The unexpected can open a fresh point of view.",
+          fearful: "A steady breath and a little time may help the moment feel less hurried.",
+          disgusted: "It is okay to take a step back and choose what feels right for you."
+        })[key] || "Every moment is one small frame in a much longer story.";
+      }
+
+      function qualityFor(source, box) {
+        try {
+          const width = source.videoWidth || source.naturalWidth;
+          const height = source.videoHeight || source.naturalHeight;
+          const x = Math.max(0, Math.floor(box.x));
+          const y = Math.max(0, Math.floor(box.y));
+          const w = Math.max(1, Math.min(width - x, Math.floor(box.width)));
+          const h = Math.max(1, Math.min(height - y, Math.floor(box.height)));
+          const sample = document.createElement("canvas");
+          sample.width = 64;
+          sample.height = 64;
+          const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+          sampleCtx.drawImage(source, x, y, w, h, 0, 0, 64, 64);
+          const pixels = sampleCtx.getImageData(0, 0, 64, 64).data;
+          let brightness = 0;
+          const gray = new Float32Array(64 * 64);
+          for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
+            gray[p] = pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114;
+            brightness += gray[p];
+          }
+          brightness /= gray.length;
+          let edges = 0;
+          let edgeCount = 0;
+          for (let yy = 1; yy < 63; yy++) {
+            for (let xx = 1; xx < 63; xx++) {
+              const p = yy * 64 + xx;
+              const lap = gray[p - 64] + gray[p - 1] - 4 * gray[p] + gray[p + 1] + gray[p + 64];
+              edges += lap * lap;
+              edgeCount++;
+            }
+          }
+          const clarity = edges / edgeCount;
+          const light = brightness < 65 ? "Low light" : brightness > 220 ? "Very bright" : "Lighting looks even";
+          const sharpness = clarity < 70 ? "Image may be soft" : "Face looks reasonably clear";
+          const centerX = (box.x + box.width / 2) / width;
+          const centerY = (box.y + box.height / 2) / height;
+          let framing = "Framing looks good";
+          if (box.width / width < 0.12) framing = "Face is small in frame";
+          else if (centerX < 0.18 || centerX > 0.82 || centerY < 0.18 || centerY > 0.82) framing = "Face is close to the frame edge";
+          return `${light}; ${sharpness}; ${framing}.`;
+        } catch {
+          return "Could not estimate lighting or clarity for this image.";
+        }
+      }
+
+      function updateDetails(result, source) {
+        const match = matchDescriptor(result.descriptor);
+        const [emotion, emotionScore] = bestExpression(result.expressions);
+        const folder = match.matched ? match.folder : null;
+        const content = $("resultContent");
+        content.className = "";
+        content.replaceChildren();
+
+        const identity = document.createElement("div");
+        identity.className = "result-identity";
+        const avatar = document.createElement("div");
+        avatar.className = "result-avatar";
+        if (folder && folder.thumbnail) {
+          const image = document.createElement("img");
+          image.src = folder.thumbnail;
+          image.alt = "";
+          avatar.append(image);
+        } else {
+          avatar.textContent = "?";
+        }
+        const title = document.createElement("div");
+        const name = document.createElement("h4");
+        name.textContent = folder ? folder.folderLabel : "Unknown Face";
+        const matchText = document.createElement("p");
+        matchText.textContent = folder
+          ? `Estimated match confidence · ${match.confidence}%`
+          : match.distance === null
+            ? "No enrolled faces to compare"
+            : `Best descriptor similarity · ${match.confidence}% · sensitivity ${matchLimit.toFixed(2)}`;
+        title.append(name, matchText);
+        identity.append(avatar, title);
+
+        const details = document.createElement("div");
+        details.className = "result-list";
+        details.append(
+          resultItem("Folder Label", folder?.folderLabel || "Unknown Face"),
+          resultItem("Full Name / Title", folder?.fullName || (folder ? "Not added" : "No match")),
+          resultItem("Role / Details", folder?.role || (folder ? "Not added" : "No match")),
+          resultItem("Notes", folder?.notes || (folder ? "No notes saved." : "No match")),
+          resultItem("Detected expression", `${expressionLabel(emotion)} · ${Math.round(emotionScore * 100)}% model score`),
+          resultItem("AI-generated vibe · expression-matched template", `${reflectionFor(emotion)} This is playful text, not a fact about anyone’s feelings.`, "vibe"),
+          resultItem("Photo quality / feedback", qualityFor(source, result.detection.box), "quality")
+        );
+        content.append(identity, details);
+      }
+
+      function resultItem(label, value, extraClass = "") {
+        const item = document.createElement("div");
+        item.className = `result-item ${extraClass}`.trim();
+        const heading = document.createElement("span");
+        heading.className = "result-label";
+        heading.textContent = label;
+        const text = document.createElement("span");
+        text.className = "result-value";
+        text.textContent = value;
+        item.append(heading, text);
+        return item;
+      }
+
+      function prepareOverlay(source) {
+        const width = source.videoWidth || source.naturalWidth;
+        const height = source.videoHeight || source.naturalHeight;
+        overlay.width = width;
+        overlay.height = height;
+        stage.style.aspectRatio = `${width} / ${height}`;
+        stage.classList.add("has-media");
+      }
+
+      function drawResults(results, source) {
+        lastResults = results;
+        lastSource = source;
+        prepareOverlay(source);
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+        for (const result of results) {
+          const match = matchDescriptor(result.descriptor);
+          const folder = match.matched ? match.folder : null;
+          const [emotion] = bestExpression(result.expressions);
+          const { x, y, width, height } = result.detection.box;
+          const label = `${folder ? folder.folderLabel : "Unknown"} · ${expressionLabel(emotion)}`;
+          const scale = overlay.width / 640;
+          const fontSize = Math.max(14, 17 * scale);
+          ctx.lineWidth = Math.max(2, 3 * scale);
+          ctx.strokeStyle = folder ? "#4c7cf0" : "#f08c56";
+          ctx.strokeRect(x, y, width, height);
+          ctx.font = `600 ${fontSize}px Segoe UI, sans-serif`;
+          const labelWidth = ctx.measureText(label).width + 18 * scale;
+          const labelHeight = fontSize + 12 * scale;
+          const labelY = Math.max(0, y - labelHeight);
+          ctx.fillStyle = folder ? "#335fdb" : "#c96738";
+          ctx.fillRect(x, labelY, labelWidth, labelHeight);
+          ctx.fillStyle = "#fff";
+          ctx.fillText(label, x + 9 * scale, labelY + fontSize + 2 * scale);
+        }
+        if (results.length) updateDetails(results[0], source);
+        else showNoFace();
+      }
+
+      function showNoFace() {
+        $("resultContent").className = "result-empty";
+        $("resultContent").textContent = "No face detected. Try brighter light and a clear, front-facing photo.";
+      }
+
+      function clearPreview() {
+        stopCamera();
+        if (currentPhotoUrl) URL.revokeObjectURL(currentPhotoUrl);
+        currentPhotoUrl = null;
+        photoPreview.removeAttribute("src");
+        photoPreview.hidden = true;
+        stage.classList.remove("has-media");
+        stage.style.aspectRatio = "";
+        lastResults = null;
+        lastSource = null;
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+        $("resultContent").className = "result-empty";
+        $("resultContent").textContent = "Start the camera or choose a photo to see a result.";
+        setMessage("cameraMessage", "");
+      }
+
+      async function analyzePhoto(file) {
+        if (!file) return;
+        if (!modelsReady) {
+          setMessage("cameraMessage", "Local models are not ready. Check the model status above.", true);
+          return;
+        }
+        stopCamera();
+        if (currentPhotoUrl) URL.revokeObjectURL(currentPhotoUrl);
+        currentPhotoUrl = URL.createObjectURL(file);
+        photoPreview.src = currentPhotoUrl;
+        photoPreview.hidden = false;
+        setMessage("cameraMessage", "Analyzing this photo locally…");
+        try {
+          await photoPreview.decode();
+          const results = await detectFaces(photoPreview);
+          drawResults(results, photoPreview);
+          setMessage("cameraMessage", results.length ? `Found ${results.length} face${results.length === 1 ? "" : "s"} in this photo.` : "No face detected in this photo.");
+        } catch (error) {
+          setMessage("cameraMessage", `Could not analyze this image: ${error.message || "unsupported image"}`, true);
+        }
+      }
+
+      async function startCamera() {
+        if (!modelsReady) return;
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setMessage("cameraMessage", "Camera access is unavailable here. Open FaceLens on localhost or in a supported browser.", true);
+          return;
+        }
+        clearPreview();
+        setMessage("cameraMessage", "Requesting camera permission…");
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+          video.srcObject = mediaStream;
+          video.hidden = false;
+          await video.play();
+          $("startCamera").disabled = true;
+          $("stopCamera").disabled = false;
+          setMessage("cameraMessage", "Camera is on. Face analysis runs locally.");
+          lastLiveAnalysis = 0;
+          liveFrame = requestAnimationFrame(liveTick);
+        } catch (error) {
+          stopCamera();
+          let message = "Could not start the camera.";
+          if (error.name === "NotAllowedError" || error.name === "SecurityError") message = "Camera permission was blocked. Allow camera access for this local page in your browser settings.";
+          else if (error.name === "NotFoundError" || error.name === "OverconstrainedError") message = "No compatible camera was found.";
+          else if (error.name === "NotReadableError") message = "The camera is busy in another app. Close that app and try again.";
+          setMessage("cameraMessage", message, true);
+        }
+      }
+
+      function stopCamera() {
+        if (liveFrame) cancelAnimationFrame(liveFrame);
+        liveFrame = 0;
+        if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+        video.pause();
+        video.srcObject = null;
+        video.hidden = true;
+        $("startCamera").disabled = !modelsReady;
+        $("stopCamera").disabled = true;
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+      }
+
+      async function liveTick(timestamp) {
+        if (!mediaStream) return;
+        if (!liveBusy && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && timestamp - lastLiveAnalysis > 450) {
+          liveBusy = true;
+          lastLiveAnalysis = timestamp;
+          try {
+            const results = await detectFaces(video);
+            if (mediaStream) drawResults(results, video);
+          } catch (error) {
+            setMessage("cameraMessage", `Live analysis stopped: ${error.message || "model error"}`, true);
+            stopCamera();
+          } finally {
+            liveBusy = false;
+          }
+        }
+        if (mediaStream) liveFrame = requestAnimationFrame(liveTick);
+      }
+
+      function setMirror() {
+        mirror = !mirror;
+        const transform = mirror ? "scaleX(-1)" : "";
+        video.style.transform = transform;
+        overlay.style.transform = transform;
+        $("mirrorCamera").textContent = `Mirror: ${mirror ? "on" : "off"}`;
+        $("mirrorCamera").setAttribute("aria-pressed", String(mirror));
+      }
+
+      function cropThumbnail(image, box) {
+        const padX = box.width * 0.2;
+        const padY = box.height * 0.25;
+        const x = Math.max(0, box.x - padX);
+        const y = Math.max(0, box.y - padY);
+        const width = Math.min(image.naturalWidth - x, box.width + padX * 2);
+        const height = Math.min(image.naturalHeight - y, box.height + padY * 2);
+        const thumb = document.createElement("canvas");
+        thumb.width = 240;
+        thumb.height = 240;
+        const thumbCtx = thumb.getContext("2d");
+        thumbCtx.drawImage(image, x, y, width, height, 0, 0, thumb.width, thumb.height);
+        return thumb.toDataURL("image/jpeg", 0.78);
+      }
+
+      function newFolder(label) {
+        return {
+          id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          folderLabel: label,
+          fullName: "",
+          role: "",
+          notes: "",
+          thumbnail: "",
+          descriptors: []
+        };
+      }
+
+      function findFolder(label) {
+        return people.find(folder => folder.folderLabel.toLocaleLowerCase() === label.toLocaleLowerCase());
+      }
+
+      async function indexImages(files, onProgress) {
+        const descriptors = [];
+        let thumbnail = "";
+        const issues = [];
+        let noFace = 0;
+        let multipleFaces = 0;
+        let unreadable = 0;
+        for (let index = 0; index < files.length; index++) {
+          const file = files[index];
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          try {
+            image.src = url;
+            await image.decode();
+            const results = await detectFaces(image);
+            if (!results.length) {
+              noFace++;
+              issues.push(`${file.name}: no face`);
+            } else if (results.length > 1) {
+              multipleFaces++;
+              issues.push(`${file.name}: multiple faces`);
+            } else {
+              descriptors.push(Array.from(results[0].descriptor));
+              if (!thumbnail) thumbnail = cropThumbnail(image, results[0].detection.box);
+            }
+          } catch {
+            unreadable++;
+            issues.push(`${file.name}: unreadable or unsupported`);
+          } finally {
+            URL.revokeObjectURL(url);
+            onProgress(index + 1, file);
+          }
+        }
+        return { descriptors, thumbnail, issues, noFace, multipleFaces, unreadable };
+      }
+
+      function fileFolderLabel(file) {
+        const parts = String(file.webkitRelativePath || "").split(/[\\/]/).filter(Boolean);
+        return parts.length >= 2 ? parts[parts.length - 2] : "";
+      }
+
+      function showImportProgress(total, completed, label) {
+        $("importProgress").hidden = false;
+        $("importProgressBar").max = Math.max(1, total);
+        $("importProgressBar").value = completed;
+        $("importProgressText").textContent = label;
+      }
+
+      async function importDataset(event) {
+        const files = Array.from(event.target.files || []);
+        event.target.value = "";
+        if (!$("datasetConsent").checked) {
+          showImportProgress(1, 0, "Confirm permission first, then choose the dataset folder again.");
+          return;
+        }
+        const groups = new Map();
+        let ungrouped = 0;
+        for (const file of files) {
+          if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|bmp)$/i.test(file.name)) continue;
+          const label = fileFolderLabel(file);
+          if (!label) {
+            ungrouped++;
+            continue;
+          }
+          if (!groups.has(label)) groups.set(label, []);
+          groups.get(label).push(file);
+        }
+        const total = Array.from(groups.values()).reduce((sum, group) => sum + group.length, 0);
+        if (!total) {
+          showImportProgress(1, 0, ungrouped ? "No person subfolders found. Choose a folder shaped like dataset/HOD/photo.jpg." : "No supported image files found.");
+          return;
+        }
+
+        $("datasetFolder").disabled = true;
+        $("enrollButton").disabled = true;
+        showImportProgress(total, 0, `Preparing ${total} photos from ${groups.size} folder label${groups.size === 1 ? "" : "s"}…`);
+        let completed = 0;
+        let indexed = 0;
+        const skipCounts = { noFace: 0, multipleFaces: 0, unreadable: 0 };
+        const summaries = [];
+        try {
+          for (const [label, groupFiles] of groups) {
+            const result = await indexImages(groupFiles, (withinGroup, file) => {
+              completed++;
+              showImportProgress(total, completed, `Folder ${label}: ${completed} of ${total} photos checked · ${file.name}`);
+            });
+            skipCounts.noFace += result.noFace;
+            skipCounts.multipleFaces += result.multipleFaces;
+            skipCounts.unreadable += result.unreadable;
+            if (result.descriptors.length) {
+              let folder = findFolder(label);
+              if (!folder) {
+                folder = newFolder(label);
+                people.push(folder);
+              }
+              folder.descriptors.push(...result.descriptors);
+              if (!folder.thumbnail) folder.thumbnail = result.thumbnail;
+              indexed += result.descriptors.length;
+              summaries.push(`${label}: +${result.descriptors.length}`);
+            } else {
+              summaries.push(`${label}: no usable single-face photos`);
+            }
+          }
+          const saved = savePeople();
+          renderPeople();
+          const skipText = resultSkipText(skipCounts);
+          const ungroupedText = ungrouped ? ` ${ungrouped} image${ungrouped === 1 ? "" : "s"} outside a person subfolder skipped.` : "";
+          const resultText = `Indexed ${indexed} photo sample${indexed === 1 ? "" : "s"}: ${summaries.join(" · ")}.${skipText}${ungroupedText}${saved ? "" : " Records are in memory but local storage could not save them."}`;
+          showImportProgress(total, completed, resultText);
+        } catch (error) {
+          showImportProgress(total, completed, `Import stopped: ${error.message || "local analysis failed"}`);
+        } finally {
+          $("datasetFolder").disabled = !modelsReady;
+          $("enrollButton").disabled = !modelsReady;
+        }
+      }
+
+      async function enroll(event) {
+        event.preventDefault();
+        const selectedId = $("manualFolder").value;
+        const selectedFolder = people.find(folder => folder.id === selectedId);
+        const label = (selectedFolder ? selectedFolder.folderLabel : $("folderLabel").value).trim();
+        const fullName = $("fullName").value.trim();
+        const role = $("personRole").value.trim();
+        const notes = $("personNotes").value.trim();
+        const files = Array.from($("enrollPhotos").files || []);
+        if (!label || !files.length || !$("consent").checked) return;
+
+        $("enrollButton").disabled = true;
+        $("datasetFolder").disabled = true;
+        showImportProgress(files.length, 0, `Checking photos for Folder Label ${label}…`);
+        setMessage("enrollMessage", "");
+        try {
+          const result = await indexImages(files, (completed, file) => {
+            showImportProgress(files.length, completed, `${label}: ${completed} of ${files.length} photos checked · ${file.name}`);
+          });
+          if (!result.descriptors.length) {
+            setMessage("enrollMessage", `No usable single-face photo found for ${label}. ${result.issues.join(" · ")}`, true);
+            return;
+          }
+          let folder = findFolder(label);
+          const existed = Boolean(folder);
+          if (!folder) {
+            folder = newFolder(label);
+            people.push(folder);
+          }
+          folder.fullName = fullName;
+          folder.role = role;
+          folder.notes = notes;
+          folder.descriptors.push(...result.descriptors);
+          if (!folder.thumbnail) folder.thumbnail = result.thumbnail;
+          const saved = savePeople();
+          renderPeople();
+          $("enrollForm").reset();
+          refreshFolderOptions();
+          const action = existed ? "Appended" : "Added";
+          const skipped = resultSkipText(result);
+          setMessage("enrollMessage", `${action} ${result.descriptors.length} face sample${result.descriptors.length === 1 ? "" : "s"} under ${label}.${skipped}${saved ? "" : " Local storage could not save the update."}`, !saved);
+        } catch (error) {
+          setMessage("enrollMessage", `Could not add these photos: ${error.message || "local analysis failed"}`, true);
+        } finally {
+          $("enrollButton").disabled = !modelsReady;
+          $("datasetFolder").disabled = !modelsReady;
+        }
+      }
+
+      function resultSkipText(counts) {
+        const details = [];
+        if (counts.noFace) details.push(`${counts.noFace} with no face`);
+        if (counts.multipleFaces) details.push(`${counts.multipleFaces} with multiple faces`);
+        if (counts.unreadable) details.push(`${counts.unreadable} unreadable`);
+        return details.length ? ` Skipped ${details.join(", ")}.` : "";
+      }
+
+      async function loadModels() {
+        if (!window.faceapi) throw new Error("The local face-api.js library could not be loaded.");
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+          faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
+        ]);
+      }
+
+      $("startCamera").addEventListener("click", startCamera);
+      $("stopCamera").addEventListener("click", () => {
+        stopCamera();
+        setMessage("cameraMessage", "Camera stopped.");
+      });
+      $("mirrorCamera").addEventListener("click", setMirror);
+      $("choosePhoto").addEventListener("click", () => $("photoInput").click());
+      $("photoInput").addEventListener("change", event => analyzePhoto(event.target.files[0]));
+      $("clearPreview").addEventListener("click", clearPreview);
+      $("enrollForm").addEventListener("submit", enroll);
+      $("datasetFolder").addEventListener("change", importDataset);
+      $("manualFolder").addEventListener("change", syncManualFolder);
+      $("sensitivitySlider").addEventListener("input", event => {
+        matchLimit = Number(event.target.value);
+        $("sensitivityValue").value = matchLimit.toFixed(2);
+        if (lastResults && lastSource && (lastSource.naturalWidth || lastSource.videoWidth)) drawResults(lastResults, lastSource);
+      });
+      renderPeople();
+
+      loadModels().then(() => {
+        modelsReady = true;
+        setModelStatus("Ready · local models loaded", "ready");
+        $("startCamera").disabled = false;
+        $("choosePhoto").disabled = false;
+        $("datasetFolder").disabled = false;
+        $("enrollButton").disabled = false;
+      }).catch(error => {
+        setModelStatus("Loading failed · local models unavailable", "error");
+        setMessage("cameraMessage", `${error.message || "Model loading failed"} Check that the local models folder is available from the project server.`, true);
+        $("resultContent").className = "result-empty";
+        $("resultContent").textContent = "Recognition is unavailable until the local models load. Saved people remain in this browser.";
+      });
+    })();
+  </script>
+</body>
+</html>
